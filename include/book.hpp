@@ -135,6 +135,24 @@ struct formatter<bookdb::Genre, char> {
     }
 };
 
-// Ваш код для std::formatter<Book> здесь
+template <>
+struct formatter<bookdb::Book, char> {
+    template <typename FormatContext>
+    auto format(const bookdb::Book book, FormatContext &fc) const {
+        return format_to(fc.out(),
+                         "\n"
+                         "Author:       {}\n"
+                         "Title:        {}\n"
+                         "Year:         {}\n"
+                         "Genre:        {}\n"
+                         "Rating:       {}\n"
+                         "Read count:   {}\n",
+                         book._author, book._title, book._year, book._genre, book._rating, book._read_count);
+    }
+
+    constexpr auto parse(format_parse_context &ctx) {
+        return ctx.begin();  // Просто игнорируем пользовательский формат
+    }
+};
 
 }  // namespace std
