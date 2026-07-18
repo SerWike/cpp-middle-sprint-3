@@ -20,10 +20,13 @@ namespace bookdb {
 
 template <BookContainerLike T, typename Comparator = TransparentStringLess>
 auto buildAuthorHistogramFlat(const BookDatabase<T> &cont, Comparator comp = {}) {
+    std::flat_map<std::string_view, int, Comparator> result;
+    if (cont.empty())
+        return result;
+
     std::vector<std::string_view> res_keys(cont.GetAuthors().begin(), cont.GetAuthors().end());
     std::sort(res_keys.begin(), res_keys.end(), comp);
 
-    std::flat_map<std::string_view, int, Comparator> result;
     result.replace(std::move(res_keys), std::vector<int>(cont.GetAuthors().size(), 0));
 
     for (const auto &el : result) {
@@ -50,29 +53,31 @@ auto calculateGenreRatings(It first, Sent last) {
     }
 
     std::flat_map<bookdb::Genre, double> result;
-    for (auto iter = temp.begin(); iter != temp.end(); ++iter) {
-        result.insert(std::make_pair(iter->first, iter->second.second / iter->second.first));
-    }
+    std::transform(temp.begin(), temp.end(), std::inserter(result, result.begin()), [](const auto &entry) {
+        return std::make_pair(entry.first, entry.second.second / entry.second.first);
+    });
 
     return result;
 }
 
 template <BookContainerLike T>
 double calculateAverageRating(const BookDatabase<T> &books) {
-    int books_size = books.size();
-    if (books_size == 0)
+    if (books.size() == 0)
         return 0;
 
     double sum_rating = std::accumulate(books.begin(), books.end(), 0.0,
                                         [](double sum, const Book &book) { return sum + book._rating; });
 
-    return sum_rating / books_size;
+    return sum_rating / books.size();
 }
 
 template <BookContainerLike T>
 auto sampleRandomBooks(const BookDatabase<T> &cont, size_t num) {
+    if (cont.size() < num)
+        throw std::runtime_error("Invalid parameter");
+
     std::vector<std::reference_wrapper<const Book>> result;
-    if (num <= 0 || cont.size() <= 0)
+    if (num <= 0 || cont.size() == 0)
         return result;
 
     std::sample(cont.begin(), cont.end(), std::back_inserter(result), num, std::mt19937{std::random_device{}()});
